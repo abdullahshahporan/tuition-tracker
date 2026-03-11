@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "792591411750",
+    "project_id": "trackify-tuition",
+    "storage_bucket": "trackify-tuition.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:792591411750:android:e6c1148d2fc81ca94994e7",
+        "android_client_info": {
+          "package_name": "com.ttracker.ttracker"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAMLQXstz7BKB1euZaxJTj96hLQeU_CRds"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
