@@ -91,6 +91,7 @@ class _BackupScreenState extends State<BackupScreen> {
       ),
     );
 
+    if (!mounted) return;
     if (confirm != true) return;
 
     setState(() => _isRestoring = true);
@@ -285,7 +286,7 @@ class _BackupScreenState extends State<BackupScreen> {
     Widget? trailing,
   }) {
     return Material(
-      color: isDark ? const Color(0xFF121212) : Colors.white,
+      color: isDark ? const Color(0xFF141414) : Colors.white,
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -338,7 +339,7 @@ class _BackupScreenState extends State<BackupScreen> {
     required ValueChanged<bool> onChanged,
   }) {
     return Container(
-      color: isDark ? const Color(0xFF121212) : Colors.white,
+      color: isDark ? const Color(0xFF141414) : Colors.white,
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
       child: Row(
         children: [

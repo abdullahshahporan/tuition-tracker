@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../providers/student_provider.dart';
@@ -91,10 +92,10 @@ class _PaymentInfoScreenState extends State<PaymentInfoScreen> {
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
                                   color: Colors.white.withValues(alpha: 0.2),
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: BorderRadius.circular(14),
                                 ),
                                 child: const Icon(
-                                    Icons.account_balance_wallet,
+                                    Icons.account_balance_wallet_rounded,
                                     color: Colors.white,
                                     size: 32),
                               ),
@@ -109,6 +110,7 @@ class _PaymentInfoScreenState extends State<PaymentInfoScreen> {
                                         color: Colors.white,
                                         fontSize: 28,
                                         fontWeight: FontWeight.bold,
+                                        letterSpacing: -0.5,
                                       ),
                                     ),
                                     Text(
@@ -138,16 +140,28 @@ class _PaymentInfoScreenState extends State<PaymentInfoScreen> {
                       provider.paidStudentsCount(_selectedYear, _selectedMonth);
                   final totalSalary = provider.totalSalary;
 
+                  // Calculate collected and remaining salary
+                  double collectedSalary = 0;
+                  for (final s in students) {
+                    if (provider.isStudentPaid(s.id, _selectedYear, _selectedMonth)) {
+                      collectedSalary += s.salary;
+                    }
+                  }
+                  final remainingSalary = totalSalary - collectedSalary;
+                  final paymentProgress = students.isNotEmpty
+                      ? paidCount / students.length
+                      : 0.0;
+
                   return Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       children: [
                         // Month/Year Selector
                         Container(
-                          padding: const EdgeInsets.all(16),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
                             color: isDark
-                                ? const Color(0xFF121212)
+                                ? const Color(0xFF141414)
                                 : Colors.white,
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
@@ -162,8 +176,10 @@ class _PaymentInfoScreenState extends State<PaymentInfoScreen> {
                           child: Row(
                             children: [
                               IconButton(
-                                icon: const Icon(Icons.chevron_left),
+                                icon: Icon(Icons.chevron_left_rounded,
+                                    color: isDark ? Colors.white : const Color(0xFF1C1917)),
                                 onPressed: () {
+                                  HapticFeedback.selectionClick();
                                   setState(() {
                                     if (_selectedMonth == 1) {
                                       _selectedMonth = 12;
@@ -189,8 +205,10 @@ class _PaymentInfoScreenState extends State<PaymentInfoScreen> {
                                 ),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.chevron_right),
+                                icon: Icon(Icons.chevron_right_rounded,
+                                    color: isDark ? Colors.white : const Color(0xFF1C1917)),
                                 onPressed: () {
+                                  HapticFeedback.selectionClick();
                                   setState(() {
                                     if (_selectedMonth == 12) {
                                       _selectedMonth = 1;
@@ -207,7 +225,7 @@ class _PaymentInfoScreenState extends State<PaymentInfoScreen> {
 
                         const SizedBox(height: 16),
 
-                        // Summary Card
+                        // Summary Card with progress ring
                         Container(
                           padding: const EdgeInsets.all(24),
                           decoration: BoxDecoration(
@@ -219,39 +237,74 @@ class _PaymentInfoScreenState extends State<PaymentInfoScreen> {
                             borderRadius: BorderRadius.circular(20),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFFD97706).withValues(alpha: 0.3),
+                                color: const Color(0xFFD97706).withValues(alpha: isDark ? 0.15 : 0.3),
                                 blurRadius: 20,
                                 offset: const Offset(0, 10),
                               ),
                             ],
                           ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          child: Column(
                             children: [
-                              _buildSummaryItem(
-                                l10n.get('total'),
-                                '${students.length}',
-                                Icons.people,
+                              // Progress ring
+                              SizedBox(
+                                width: 70,
+                                height: 70,
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    SizedBox(
+                                      width: 70,
+                                      height: 70,
+                                      child: CircularProgressIndicator(
+                                        value: paymentProgress.clamp(0.0, 1.0),
+                                        strokeWidth: 5,
+                                        backgroundColor: Colors.white.withValues(alpha: 0.2),
+                                        valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                                        strokeCap: StrokeCap.round,
+                                      ),
+                                    ),
+                                    Text(
+                                      '$paidCount/${students.length}',
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                              Container(
-                                width: 1,
-                                height: 50,
-                                color: Colors.white.withValues(alpha: 0.3),
-                              ),
-                              _buildSummaryItem(
-                                l10n.get('paid'),
-                                '$paidCount',
-                                Icons.check_circle,
-                              ),
-                              Container(
-                                width: 1,
-                                height: 50,
-                                color: Colors.white.withValues(alpha: 0.3),
-                              ),
-                              _buildSummaryItem(
-                                l10n.get('total_salary'),
-                                '৳${NumberFormat('#,##,###').format(totalSalary)}',
-                                Icons.currency_exchange,
+                              const SizedBox(height: 16),
+                              // Salary breakdown
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                                children: [
+                                  _buildSummaryItem(
+                                    l10n.get('total_salary'),
+                                    '৳${NumberFormat('#,##,###').format(totalSalary)}',
+                                    Icons.currency_exchange_rounded,
+                                  ),
+                                  Container(
+                                    width: 1,
+                                    height: 50,
+                                    color: Colors.white.withValues(alpha: 0.3),
+                                  ),
+                                  _buildSummaryItem(
+                                    l10n.get('collected'),
+                                    '৳${NumberFormat('#,##,###').format(collectedSalary)}',
+                                    Icons.check_circle_rounded,
+                                  ),
+                                  Container(
+                                    width: 1,
+                                    height: 50,
+                                    color: Colors.white.withValues(alpha: 0.3),
+                                  ),
+                                  _buildSummaryItem(
+                                    l10n.get('unpaid_amount'),
+                                    '৳${NumberFormat('#,##,###').format(remainingSalary)}',
+                                    Icons.pending_rounded,
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -265,7 +318,7 @@ class _PaymentInfoScreenState extends State<PaymentInfoScreen> {
                             padding: const EdgeInsets.all(40),
                             child: Column(
                               children: [
-                                Icon(Icons.person_off,
+                                Icon(Icons.person_off_rounded,
                                     size: 64,
                                     color: isDark
                                         ? const Color(0xFF2A2A2A)
@@ -307,7 +360,7 @@ class _PaymentInfoScreenState extends State<PaymentInfoScreen> {
                               child: Container(
                                 decoration: BoxDecoration(
                                   color: isDark
-                                      ? const Color(0xFF121212)
+                                      ? const Color(0xFF141414)
                                       : Colors.white,
                                   borderRadius: BorderRadius.circular(16),
                                   border: isPaid
@@ -347,7 +400,7 @@ class _PaymentInfoScreenState extends State<PaymentInfoScreen> {
                                     ),
                                     child: Center(
                                       child: Text(
-                                        student.name[0].toUpperCase(),
+                                        student.initial,
                                         style: const TextStyle(
                                           color: Colors.white,
                                           fontSize: 20,
@@ -365,22 +418,46 @@ class _PaymentInfoScreenState extends State<PaymentInfoScreen> {
                                           : const Color(0xFF1C1917),
                                     ),
                                   ),
-                                  subtitle: Text(
-                                    '৳${NumberFormat('#,##,###').format(student.salary)}',
-                                    style: TextStyle(
-                                      color: isDark
-                                          ? ThemeProvider.secondaryDark
-                                          : ThemeProvider.secondaryLight,
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                                  subtitle: Row(
+                                    children: [
+                                      Text(
+                                        '৳${NumberFormat('#,##,###').format(student.salary)}',
+                                        style: TextStyle(
+                                          color: isDark
+                                              ? ThemeProvider.secondaryDark
+                                              : ThemeProvider.secondaryLight,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      if (isPaid)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 8, vertical: 2),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                                            borderRadius: BorderRadius.circular(10),
+                                          ),
+                                          child: Text(
+                                            l10n.get('paid'),
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
+                                              color: Color(0xFF10B981),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
                                   ),
                                   trailing: Transform.scale(
                                     scale: 1.3,
                                     child: Checkbox(
                                       value: isPaid,
-                                      onChanged: (_) =>
-                                          provider.togglePayment(student.id,
-                                              _selectedYear, _selectedMonth),
+                                      onChanged: (_) {
+                                        HapticFeedback.lightImpact();
+                                        provider.togglePayment(student.id,
+                                            _selectedYear, _selectedMonth);
+                                      },
                                       activeColor: const Color(0xFF10B981),
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(6),
@@ -393,7 +470,7 @@ class _PaymentInfoScreenState extends State<PaymentInfoScreen> {
                             );
                           }),
 
-                        const SizedBox(height: 80),
+                        const SizedBox(height: 100),
                       ],
                     ),
                   );
@@ -409,12 +486,12 @@ class _PaymentInfoScreenState extends State<PaymentInfoScreen> {
   Widget _buildSummaryItem(String label, String value, IconData icon) {
     return Column(
       children: [
-        Icon(icon, color: Colors.white, size: 24),
+        Icon(icon, color: Colors.white, size: 22),
         const SizedBox(height: 8),
         Text(
           value,
           style: const TextStyle(
-            fontSize: 18,
+            fontSize: 15,
             fontWeight: FontWeight.bold,
             color: Colors.white,
           ),
@@ -422,7 +499,7 @@ class _PaymentInfoScreenState extends State<PaymentInfoScreen> {
         const SizedBox(height: 4),
         Text(
           label,
-          style: const TextStyle(fontSize: 11, color: Colors.white70),
+          style: const TextStyle(fontSize: 10, color: Colors.white70),
         ),
       ],
     );

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/student.dart';
+import '../providers/student_provider.dart';
 import '../providers/locale_provider.dart';
 import '../providers/theme_provider.dart';
 import '../screens/student_detail_screen.dart';
@@ -57,6 +59,84 @@ class _StudentListItemState extends State<StudentListItem> {
     );
   }
 
+  void _deleteStudent(BuildContext context) async {
+    final l10n = context.read<LocaleProvider>().l10n;
+    HapticFeedback.mediumImpact();
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            const Icon(Icons.warning_amber_rounded,
+                color: Color(0xFFDC2626), size: 28),
+            const SizedBox(width: 12),
+            Expanded(child: Text(l10n.get('delete_student'))),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${l10n.get('confirm_delete')} "${student.name}"?',
+              style: const TextStyle(fontSize: 15),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l10n.get('delete_confirm_msg'),
+              style: TextStyle(
+                fontSize: 13,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFF78716C)
+                    : const Color(0xFFA8A29E),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.get('cancel')),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+            ),
+            child: Text(l10n.get('delete')),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true && context.mounted) {
+      await context.read<StudentProvider>().deleteStudent(student.id);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.check_circle, color: Colors.white),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                      '${student.name} ${l10n.get('student_deleted')}'),
+                ),
+              ],
+            ),
+            backgroundColor: const Color(0xFF10B981),
+            behavior: SnackBarBehavior.floating,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        );
+      }
+    }
+  }
+
   void _openDetail(BuildContext context) {
     Navigator.push(
       context,
@@ -99,23 +179,23 @@ class _StudentListItemState extends State<StudentListItem> {
               onPressed: (_) => _addNote(context),
               backgroundColor: ThemeProvider.secondaryLight,
               foregroundColor: Colors.white,
-              icon: Icons.note_add,
+              icon: Icons.note_add_rounded,
               label: l10n.get('add_note'),
               borderRadius: BorderRadius.circular(16),
             ),
           ],
         ),
 
-        // ── Slide LEFT → Call, Message ──
+        // ── Slide LEFT → Call, Message, Delete ──
         endActionPane: ActionPane(
           motion: const StretchMotion(),
-          extentRatio: 0.45,
+          extentRatio: 0.65,
           children: [
             SlidableAction(
               onPressed: (_) => _makeCall(context),
               backgroundColor: const Color(0xFF10B981),
               foregroundColor: Colors.white,
-              icon: Icons.call,
+              icon: Icons.call_rounded,
               label: l10n.get('call'),
               borderRadius: BorderRadius.circular(16),
             ),
@@ -123,8 +203,16 @@ class _StudentListItemState extends State<StudentListItem> {
               onPressed: (_) => _sendMessage(context),
               backgroundColor: const Color(0xFF3B82F6),
               foregroundColor: Colors.white,
-              icon: Icons.message,
+              icon: Icons.message_rounded,
               label: l10n.get('message'),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            SlidableAction(
+              onPressed: (_) => _deleteStudent(context),
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+              icon: Icons.delete_rounded,
+              label: l10n.get('delete'),
               borderRadius: BorderRadius.circular(16),
             ),
           ],
@@ -139,7 +227,7 @@ class _StudentListItemState extends State<StudentListItem> {
           ),
           transformAlignment: Alignment.center,
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF121212) : Colors.white,
+            color: isDark ? const Color(0xFF141414) : Colors.white,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
@@ -171,7 +259,7 @@ class _StudentListItemState extends State<StudentListItem> {
                   children: [
                     Row(
                       children: [
-                        // Avatar
+                        // Avatar — uses safe initial
                         Hero(
                           tag: 'student_avatar_${student.id}',
                           child: Container(
@@ -195,7 +283,7 @@ class _StudentListItemState extends State<StudentListItem> {
                             ),
                             child: Center(
                               child: Text(
-                                student.name[0].toUpperCase(),
+                                student.initial,
                                 style: const TextStyle(
                                   fontSize: 24,
                                   fontWeight: FontWeight.bold,
@@ -226,7 +314,7 @@ class _StudentListItemState extends State<StudentListItem> {
                                 const SizedBox(height: 4),
                                 Row(
                                   children: [
-                                    Icon(Icons.phone,
+                                    Icon(Icons.phone_rounded,
                                         size: 14,
                                         color: isDark
                                             ? const Color(0xFFA8A29E)
@@ -334,8 +422,8 @@ class _StudentListItemState extends State<StudentListItem> {
                           children: [
                             Icon(
                               hasNotes
-                                  ? Icons.sticky_note_2
-                                  : Icons.check_circle,
+                                  ? Icons.sticky_note_2_rounded
+                                  : Icons.check_circle_rounded,
                               size: 14,
                               color: hasNotes
                                   ? ThemeProvider.secondaryLight

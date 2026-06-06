@@ -119,7 +119,7 @@ class ProfileScreen extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF121212) : Colors.white,
+                        color: isDark ? const Color(0xFF141414) : Colors.white,
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: [
                           BoxShadow(
@@ -418,7 +418,7 @@ class ProfileScreen extends StatelessWidget {
     final lastBackup = BackupService.getLastAutoBackup();
 
     return Material(
-      color: isDark ? const Color(0xFF121212) : Colors.white,
+      color: isDark ? const Color(0xFF141414) : Colors.white,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: isGuest
@@ -557,7 +557,7 @@ class ProfileScreen extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF121212) : Colors.white,
+        color: isDark ? const Color(0xFF141414) : Colors.white,
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
@@ -596,6 +596,10 @@ class ProfileScreen extends StatelessWidget {
 
   void _signOut(BuildContext context) async {
     final l10n = context.read<LocaleProvider>().l10n;
+    // Capture provider before async gap
+    final authProvider = context.read<AuthProvider>();
+    final navigator = Navigator.of(context);
+
     final confirm = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
@@ -619,10 +623,10 @@ class ProfileScreen extends StatelessWidget {
       ),
     );
 
-    if (confirm == true && context.mounted) {
-      await context.read<AuthProvider>().signOut();
+    if (confirm == true) {
+      await authProvider.signOut();
       if (context.mounted) {
-        Navigator.of(context).pushAndRemoveUntil(
+        navigator.pushAndRemoveUntil(
           MaterialPageRoute(builder: (_) => const AuthScreen()),
           (_) => false,
         );

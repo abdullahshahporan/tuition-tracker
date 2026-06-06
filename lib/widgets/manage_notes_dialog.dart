@@ -106,7 +106,7 @@ class _ManageNotesDialogState extends State<ManageNotesDialog>
             child: Container(
               constraints: const BoxConstraints(maxWidth: 500, maxHeight: 600),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF121212) : Colors.white,
+                color: isDark ? const Color(0xFF141414) : Colors.white,
                 borderRadius: BorderRadius.circular(24),
                 boxShadow: [
                   BoxShadow(
