@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -108,6 +109,7 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
 
   void _onDestinationSelected(int index) {
     if (_currentIndex != index) {
+      HapticFeedback.lightImpact();
       _animationController.reset();
       setState(() {
         _currentIndex = index;
@@ -119,7 +121,8 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final l10n = context.read<LocaleProvider>().l10n;
+    // BUG FIX: was context.read — won't rebuild on locale change. Use watch.
+    final l10n = context.watch<LocaleProvider>().l10n;
 
     return Scaffold(
       body: FadeTransition(
@@ -134,62 +137,70 @@ class _MainScreenState extends State<MainScreen> with TickerProviderStateMixin {
           ),
         ),
       ),
+      extendBody: true,
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.12),
-              blurRadius: 16,
+              color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.12),
+              blurRadius: 20,
               offset: const Offset(0, -6),
             ),
           ],
         ),
         child: ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          child: NavigationBar(
-          selectedIndex: _currentIndex,
-          onDestinationSelected: _onDestinationSelected,
-          elevation: 0,
-          backgroundColor: isDark ? const Color(0xFF000000) : Colors.white,
-          indicatorColor: (isDark
-                  ? ThemeProvider.primaryDark
-                  : ThemeProvider.primaryLight)
-              .withValues(alpha: 0.15),
-          animationDuration: const Duration(milliseconds: 500),
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          destinations: [
-            NavigationDestination(
-              icon: const Icon(Icons.home_outlined),
-              selectedIcon: Icon(
-                Icons.home,
-                color: isDark
-                    ? ThemeProvider.primaryDark
-                    : ThemeProvider.primaryLight,
-              ),
-              label: l10n.get('home'),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+            child: NavigationBar(
+              selectedIndex: _currentIndex,
+              onDestinationSelected: _onDestinationSelected,
+              elevation: 0,
+              // Slightly elevated surface in dark mode for contrast
+              backgroundColor: isDark
+                  ? const Color(0xFF0A0A0A).withValues(alpha: 0.92)
+                  : Colors.white.withValues(alpha: 0.92),
+              indicatorColor: (isDark
+                      ? ThemeProvider.primaryDark
+                      : ThemeProvider.primaryLight)
+                  .withValues(alpha: 0.15),
+              animationDuration: const Duration(milliseconds: 500),
+              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+              destinations: [
+                NavigationDestination(
+                  icon: const Icon(Icons.home_outlined),
+                  selectedIcon: Icon(
+                    Icons.home_rounded,
+                    color: isDark
+                        ? ThemeProvider.primaryDark
+                        : ThemeProvider.primaryLight,
+                  ),
+                  label: l10n.get('home'),
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.account_balance_wallet_outlined),
+                  selectedIcon: Icon(
+                    Icons.account_balance_wallet_rounded,
+                    color: isDark
+                        ? ThemeProvider.secondaryDark
+                        : ThemeProvider.secondaryLight,
+                  ),
+                  label: l10n.get('payment_info'),
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.person_outline),
+                  selectedIcon: Icon(
+                    Icons.person_rounded,
+                    color: isDark
+                        ? ThemeProvider.primaryDark
+                        : ThemeProvider.primaryLight,
+                  ),
+                  label: l10n.get('profile'),
+                ),
+              ],
             ),
-            NavigationDestination(
-              icon: const Icon(Icons.account_balance_wallet_outlined),
-              selectedIcon: Icon(
-                Icons.account_balance_wallet,
-                color: isDark
-                    ? ThemeProvider.secondaryDark
-                    : ThemeProvider.secondaryLight,
-              ),
-              label: l10n.get('payment_info'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.person_outline),
-              selectedIcon: Icon(
-                Icons.person,
-                color: isDark
-                    ? ThemeProvider.primaryDark
-                    : ThemeProvider.primaryLight,
-              ),
-              label: l10n.get('profile'),
-            ),
-          ],
-        ),
+          ),
         ),
       ),
     );

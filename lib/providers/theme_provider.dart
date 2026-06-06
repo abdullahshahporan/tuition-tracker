@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../storage/storage_helper.dart';
@@ -61,9 +62,14 @@ class ThemeProvider extends ChangeNotifier {
 
   // Surface & Background (AMOLED pure black for dark mode)
   static const Color surfaceLight = Color(0xFFFFFFFF);
-  static const Color surfaceDark = Color(0xFF121212);
+  static const Color surfaceDark = Color(0xFF141414);
   static const Color backgroundLight = Color(0xFFFAFAF9);
   static const Color backgroundDark = Color(0xFF000000);
+
+  // Tertiary / Status colors
+  static const Color successColor = Color(0xFF10B981);
+  static const Color errorColor = Color(0xFFEF4444);
+  static const Color warningColor = Color(0xFFF59E0B);
 
   // Accent gradients
   static const List<Color> primaryGradientLight = [
@@ -199,8 +205,8 @@ class ThemeProvider extends ChangeNotifier {
         iconTheme: IconThemeData(color: Colors.white),
       ),
       cardTheme: CardThemeData(
-        elevation: 4,
-        shadowColor: Colors.black.withValues(alpha: 0.3),
+        elevation: 6,
+        shadowColor: Colors.black.withValues(alpha: 0.4),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         color: surfaceDark,
       ),
