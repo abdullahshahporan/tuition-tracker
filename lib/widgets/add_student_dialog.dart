@@ -7,7 +7,10 @@ import '../providers/locale_provider.dart';
 import '../providers/theme_provider.dart';
 
 class AddStudentDialog extends StatefulWidget {
-  const AddStudentDialog({super.key});
+  /// Pass a student to enable edit mode.
+  final Student? existingStudent;
+
+  const AddStudentDialog({super.key, this.existingStudent});
 
   @override
   State<AddStudentDialog> createState() => _AddStudentDialogState();
@@ -19,6 +22,20 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
   final _contactCtrl = TextEditingController();
   final _classesCtrl = TextEditingController();
   final _salaryCtrl = TextEditingController();
+
+  bool get _isEditing => widget.existingStudent != null;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_isEditing) {
+      final s = widget.existingStudent!;
+      _nameCtrl.text = s.name;
+      _contactCtrl.text = s.contactNo;
+      _classesCtrl.text = s.noOfClasses.toString();
+      _salaryCtrl.text = s.salary.toStringAsFixed(0);
+    }
+  }
 
   @override
   void dispose() {
@@ -32,15 +49,26 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
   void _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final student = Student(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      name: _nameCtrl.text.trim(),
-      contactNo: _contactCtrl.text.trim(),
-      noOfClasses: int.parse(_classesCtrl.text.trim()),
-      salary: double.parse(_salaryCtrl.text.trim()),
-    );
+    HapticFeedback.mediumImpact();
 
-    await context.read<StudentProvider>().addStudent(student);
+    if (_isEditing) {
+      final updated = widget.existingStudent!.copyWith(
+        name: _nameCtrl.text.trim(),
+        contactNo: _contactCtrl.text.trim(),
+        noOfClasses: int.parse(_classesCtrl.text.trim()),
+        salary: double.parse(_salaryCtrl.text.trim()),
+      );
+      await context.read<StudentProvider>().updateStudent(updated);
+    } else {
+      final student = Student(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        name: _nameCtrl.text.trim(),
+        contactNo: _contactCtrl.text.trim(),
+        noOfClasses: int.parse(_classesCtrl.text.trim()),
+        salary: double.parse(_salaryCtrl.text.trim()),
+      );
+      await context.read<StudentProvider>().addStudent(student);
+    }
 
     if (mounted) {
       Navigator.pop(context);
@@ -51,7 +79,7 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
             children: [
               const Icon(Icons.check_circle, color: Colors.white),
               const SizedBox(width: 12),
-              Text(l10n.get('student_added')),
+              Text(l10n.get(_isEditing ? 'student_updated' : 'student_added')),
             ],
           ),
           backgroundColor: const Color(0xFF10B981),
@@ -69,7 +97,7 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      backgroundColor: isDark ? const Color(0xFF121212) : Colors.white,
+      backgroundColor: isDark ? const Color(0xFF141414) : Colors.white,
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -91,17 +119,22 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.person_add, color: Colors.white, size: 28),
+                  Icon(
+                    _isEditing ? Icons.edit_rounded : Icons.person_add_rounded,
+                    color: Colors.white,
+                    size: 28,
+                  ),
                   const SizedBox(width: 12),
-                  Text(
-                    l10n.get('add_student'),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
+                  Expanded(
+                    child: Text(
+                      l10n.get(_isEditing ? 'edit_student' : 'add_student'),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
-                  const Spacer(),
                   IconButton(
                     icon: const Icon(Icons.close, color: Colors.white),
                     onPressed: () => Navigator.pop(context),
@@ -119,9 +152,10 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
                   children: [
                     TextFormField(
                       controller: _nameCtrl,
+                      textCapitalization: TextCapitalization.words,
                       decoration: InputDecoration(
                         labelText: l10n.get('name'),
-                        prefixIcon: const Icon(Icons.person_outline),
+                        prefixIcon: const Icon(Icons.person_outline_rounded),
                       ),
                       validator: (v) {
                         if (v == null || v.trim().isEmpty) {
@@ -169,7 +203,7 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
                       ],
                       decoration: InputDecoration(
                         labelText: l10n.get('salary'),
-                        prefixIcon: const Icon(Icons.currency_exchange),
+                        prefixIcon: const Icon(Icons.currency_exchange_rounded),
                         prefixText: '৳ ',
                       ),
                       validator: (v) {
@@ -217,7 +251,7 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
                               ),
                             ),
                             child: Text(
-                              l10n.get('save'),
+                              l10n.get(_isEditing ? 'update' : 'save'),
                               style: const TextStyle(fontWeight: FontWeight.bold),
                             ),
                           ),
