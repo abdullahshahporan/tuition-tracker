@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../providers/student_provider.dart';
 import '../providers/locale_provider.dart';
@@ -16,6 +17,9 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _staggerController;
+  final _searchController = TextEditingController();
+  String _searchQuery = '';
+  bool _isSearching = false;
 
   @override
   void initState() {
@@ -34,10 +38,20 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   void dispose() {
     _staggerController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
+  String _getGreeting(String locale) {
+    final hour = DateTime.now().hour;
+    final l10n = context.read<LocaleProvider>().l10n;
+    if (hour < 12) return l10n.get('good_morning');
+    if (hour < 17) return l10n.get('good_afternoon');
+    return l10n.get('good_evening');
+  }
+
   void _showAddStudentDialog() {
+    HapticFeedback.mediumImpact();
     showGeneralDialog(
       context: context,
       barrierDismissible: true,
@@ -63,6 +77,7 @@ class _HomeScreenState extends State<HomeScreen>
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = context.watch<LocaleProvider>().l10n;
+    final locale = context.watch<LocaleProvider>().locale;
 
     return Scaffold(
       body: Container(
@@ -82,7 +97,7 @@ class _HomeScreenState extends State<HomeScreen>
           slivers: [
             // ── App Bar ──
             SliverAppBar(
-              expandedHeight: 140,
+              expandedHeight: _isSearching ? 140 : 160,
               floating: false,
               pinned: true,
               elevation: 0,
@@ -111,7 +126,7 @@ class _HomeScreenState extends State<HomeScreen>
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
                                   color: Colors.white.withValues(alpha: 0.2),
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: BorderRadius.circular(14),
                                 ),
                                 child: const Icon(Icons.school_rounded,
                                     color: Colors.white, size: 32),
@@ -122,20 +137,47 @@ class _HomeScreenState extends State<HomeScreen>
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
+                                      _getGreeting(locale),
+                                      style: TextStyle(
+                                        color: Colors.white.withValues(alpha: 0.8),
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
                                       l10n.get('my_students'),
                                       style: const TextStyle(
                                         color: Colors.white,
                                         fontSize: 28,
                                         fontWeight: FontWeight.bold,
+                                        letterSpacing: -0.5,
                                       ),
-                                    ),
-                                    Text(
-                                      l10n.get('manage_tuition'),
-                                      style: const TextStyle(
-                                          color: Colors.white70, fontSize: 14),
                                     ),
                                   ],
                                 ),
+                              ),
+                              // Search toggle button
+                              IconButton(
+                                icon: AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 200),
+                                  child: Icon(
+                                    _isSearching ? Icons.close : Icons.search_rounded,
+                                    key: ValueKey(_isSearching),
+                                    color: Colors.white,
+                                    size: 26,
+                                  ),
+                                ),
+                                onPressed: () {
+                                  HapticFeedback.lightImpact();
+                                  setState(() {
+                                    _isSearching = !_isSearching;
+                                    if (!_isSearching) {
+                                      _searchController.clear();
+                                      _searchQuery = '';
+                                    }
+                                  });
+                                },
                               ),
                             ],
                           ),
@@ -146,6 +188,63 @@ class _HomeScreenState extends State<HomeScreen>
                 ),
               ),
             ),
+
+            // ── Search Bar ──
+            if (_isSearching)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0.0, end: 1.0),
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, value, child) {
+                      return Transform.translate(
+                        offset: Offset(0, -10 * (1 - value)),
+                        child: Opacity(opacity: value, child: child),
+                      );
+                    },
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF141414) : Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: TextField(
+                        controller: _searchController,
+                        autofocus: true,
+                        onChanged: (v) => setState(() => _searchQuery = v.toLowerCase()),
+                        style: TextStyle(
+                          color: isDark ? Colors.white : const Color(0xFF1C1917),
+                        ),
+                        decoration: InputDecoration(
+                          hintText: l10n.get('search_students'),
+                          hintStyle: TextStyle(
+                            color: isDark
+                                ? const Color(0xFF78716C)
+                                : const Color(0xFFA8A29E),
+                          ),
+                          prefixIcon: Icon(
+                            Icons.search_rounded,
+                            color: isDark
+                                ? ThemeProvider.primaryDark
+                                : ThemeProvider.primaryLight,
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 14),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
 
             // ── Content ──
             Consumer<StudentProvider>(
@@ -234,6 +333,53 @@ class _HomeScreenState extends State<HomeScreen>
                   );
                 }
 
+                // Filter students by search query
+                final filteredStudents = _searchQuery.isEmpty
+                    ? provider.students
+                    : provider.students
+                        .where((s) => s.name.toLowerCase().contains(_searchQuery))
+                        .toList();
+
+                if (filteredStudents.isEmpty && _searchQuery.isNotEmpty) {
+                  return SliverFillRemaining(
+                    child: Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.search_off_rounded,
+                            size: 64,
+                            color: isDark
+                                ? const Color(0xFF2A2A2A)
+                                : const Color(0xFFD6D3D1),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            l10n.get('no_results'),
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                              color: isDark
+                                  ? const Color(0xFFA8A29E)
+                                  : const Color(0xFF78716C),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            '"$_searchQuery"',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: isDark
+                                  ? const Color(0xFF78716C)
+                                  : const Color(0xFFA8A29E),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+
                 return SliverList(
                   delegate: SliverChildListDelegate([
                     // Stats Card
@@ -261,7 +407,7 @@ class _HomeScreenState extends State<HomeScreen>
                             boxShadow: [
                               BoxShadow(
                                 color: ThemeProvider.primaryLight
-                                    .withValues(alpha: 0.3),
+                                    .withValues(alpha: isDark ? 0.15 : 0.3),
                                 blurRadius: 20,
                                 offset: const Offset(0, 10),
                               ),
@@ -273,7 +419,7 @@ class _HomeScreenState extends State<HomeScreen>
                               _buildStat(
                                 l10n.get('students'),
                                 provider.students.length.toString(),
-                                Icons.people,
+                                Icons.people_rounded,
                               ),
                               Container(
                                 width: 1,
@@ -291,7 +437,7 @@ class _HomeScreenState extends State<HomeScreen>
                                                 .where((n) => !n.isCompleted)
                                                 .length)
                                     .toString(),
-                                Icons.note_alt,
+                                Icons.note_alt_rounded,
                               ),
                               Container(
                                 width: 1,
@@ -306,7 +452,7 @@ class _HomeScreenState extends State<HomeScreen>
                                         (s, st) =>
                                             s + st.attendanceDates.length)
                                     .toString(),
-                                Icons.check_circle,
+                                Icons.check_circle_rounded,
                               ),
                             ],
                           ),
@@ -315,7 +461,7 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
 
                     // Student list with staggered animation
-                    ...provider.students.asMap().entries.map((entry) {
+                    ...filteredStudents.asMap().entries.map((entry) {
                       final index = entry.key;
                       final student = entry.value;
                       return TweenAnimationBuilder<double>(
@@ -349,11 +495,15 @@ class _HomeScreenState extends State<HomeScreen>
         builder: (context, value, child) {
           return Transform.scale(scale: value, child: child);
         },
-        child: FloatingActionButton(
+        child: FloatingActionButton.extended(
           onPressed: _showAddStudentDialog,
           tooltip: l10n.get('add_student'),
           elevation: 6,
-          child: const Icon(Icons.add, size: 28),
+          icon: const Icon(Icons.add_rounded, size: 24),
+          label: Text(
+            l10n.get('add_student'),
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
         ),
       ),
     );
