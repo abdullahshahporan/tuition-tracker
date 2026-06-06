@@ -53,6 +53,9 @@ class Student {
     this.attendanceDates = const [],
   });
 
+  /// Safe initial for avatar display — never crashes on empty name.
+  String get initial => name.isNotEmpty ? name[0].toUpperCase() : '?';
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,

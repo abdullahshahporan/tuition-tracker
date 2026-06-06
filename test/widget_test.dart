@@ -1,30 +1,95 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:ttracker/main.dart';
+import 'package:ttracker/models/student.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  group('Student Model Tests', () {
+    test('Safe initial getter returns capitalized first letter of name', () {
+      final student = Student(
+        id: '1',
+        name: 'john doe',
+        noOfClasses: 12,
+        salary: 5000,
+      );
+      expect(student.initial, 'J');
+    });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    test('Safe initial getter handles empty name gracefully', () {
+      final student = Student(
+        id: '2',
+        name: '',
+        noOfClasses: 8,
+        salary: 3000,
+      );
+      expect(student.initial, '?');
+    });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    test('toJson and fromJson work correctly', () {
+      final note = Note(
+        id: 'n1',
+        content: 'Bring math book',
+        date: '2026-06-05',
+        isCompleted: false,
+      );
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+      final student = Student(
+        id: '123',
+        name: 'Alice',
+        contactNo: '01700000000',
+        noOfClasses: 10,
+        salary: 4000,
+        notes: [note],
+        attendanceDates: ['2026-06-01', '2026-06-03'],
+      );
+
+      final json = student.toJson();
+      final decoded = Student.fromJson(json);
+
+      expect(decoded.id, '123');
+      expect(decoded.name, 'Alice');
+      expect(decoded.contactNo, '01700000000');
+      expect(decoded.noOfClasses, 10);
+      expect(decoded.salary, 4000.0);
+      expect(decoded.notes.length, 1);
+      expect(decoded.notes[0].content, 'Bring math book');
+      expect(decoded.attendanceDates, ['2026-06-01', '2026-06-03']);
+    });
+
+    test('copyWith creates a new instance with updated values', () {
+      final student = Student(
+        id: '1',
+        name: 'Bob',
+        noOfClasses: 12,
+        salary: 5000,
+      );
+
+      final updated = student.copyWith(
+        name: 'Bobby',
+        salary: 6000,
+      );
+
+      expect(updated.id, '1');
+      expect(updated.name, 'Bobby');
+      expect(updated.noOfClasses, 12);
+      expect(updated.salary, 6000);
+    });
+  });
+
+  group('Note Model Tests', () {
+    test('copyWith updates fields correctly', () {
+      final note = Note(
+        id: '1',
+        content: 'Original',
+        date: '2026-06-05',
+      );
+
+      final updated = note.copyWith(
+        content: 'Updated',
+        isCompleted: true,
+      );
+
+      expect(updated.id, '1');
+      expect(updated.content, 'Updated');
+      expect(updated.isCompleted, true);
+    });
   });
 }
